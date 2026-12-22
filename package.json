@@ -1,0 +1,38 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "description": "Order food from any AI assistant over MCP, plus Genie web app with server-enforced dietary/allergen guardrails and confirmation-gated checkout.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dataset:generate": "node scripts/generate-dataset.mjs",
+    "seed": "tsx scripts/seed.ts",
+    "dev": "tsx watch src/server.ts",
+    "dev:web": "npm --prefix web run dev",
+    "build:api": "tsc -p tsconfig.json",
+    "build:web": "npm --prefix web run build",
+    "build": "npm run build:api && npm run build:web",
+    "start": "node dist/src/server.js",
+    "test:unit": "tsx --test tests/unit/*.test.ts",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "test": "tsx --test tests/unit/*.test.ts tests/integration/*.test.ts",
+    "eval": "tsx evals/run_evals.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm --prefix web run typecheck"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
