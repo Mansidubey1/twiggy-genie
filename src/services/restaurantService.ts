@@ -37,8 +37,14 @@ export function mapRestaurantRow(row: Record<string, unknown>): RestaurantRecord
     opensAt: String(row.opens_at),
     closesAt: String(row.closes_at),
     basePrepMinutes: Number(row.base_prep_minutes),
-    costForTwoPaise: Number(row.cost_for_two_paise),
-    isPureVeg: Number(row.is_pure_veg) === 1,
+    costForTwoPaise:
+     Number(row.cost_for_two_paise) > 0
+      ? Number(row.cost_for_two_paise)
+      : null,
+    priceBand:
+      row.price_band === null || row.price_band === undefined
+       ? null
+       : Number(row.price_band),    isPureVeg: Number(row.is_pure_veg) === 1,
     hasJainOptions: Number(row.has_jain_options) === 1,
   };
 }
@@ -88,23 +94,48 @@ function spiceMatches(dishSpice: SpiceLevel, requested?: SpiceLevel): boolean {
   return dishSpice === requested;
 }
 
+
 export function getRestaurantById(restaurantId: string): RestaurantRecord {
   const row = appDb.connection
-    .prepare(`SELECT * FROM restaurants WHERE id = ?`)
+    .prepare(`
+      SELECT *
+      FROM restaurants
+      WHERE id = ?
+        AND id GLOB 'R[0-9][0-9][0-9]'
+    `)
     .get(restaurantId) as Record<string, unknown> | undefined;
+
   if (!row) {
-    throw new AppError(404, 'RESTAURANT_NOT_FOUND', `Restaurant "${restaurantId}" was not found.`);
+    throw new AppError(
+      404,
+      'RESTAURANT_NOT_FOUND',
+      `Restaurant "${restaurantId}" was not found.`
+    );
   }
+
   return mapRestaurantRow(row);
 }
 
+
+
 export function getDishById(dishId: string): DishRecord {
   const row = appDb.connection
-    .prepare(`SELECT * FROM dishes WHERE id = ?`)
+    .prepare(`
+      SELECT *
+      FROM dishes
+      WHERE id = ?
+        AND id GLOB 'D[0-9][0-9][0-9][0-9]'
+    `)
     .get(dishId) as Record<string, unknown> | undefined;
+
   if (!row) {
-    throw new AppError(404, 'DISH_NOT_FOUND', `Dish "${dishId}" was not found.`);
+    throw new AppError(
+      404,
+      'DISH_NOT_FOUND',
+      `Dish "${dishId}" was not found.`
+    );
   }
+
   return mapDishRow(row);
 }
 
@@ -139,8 +170,14 @@ export function searchRestaurantsForUser(
   const limit = Math.min(Math.max(params.limit ?? 10, 1), 25);
 
   const restRows = db
-    .prepare(`SELECT * FROM restaurants WHERE LOWER(city) = LOWER(?) ORDER BY rating DESC`)
-    .all(cityUsed) as Array<Record<string, unknown>>;
+  .prepare(`
+    SELECT *
+    FROM restaurants
+    WHERE id GLOB 'R[0-9][0-9][0-9]'
+      AND LOWER(city) = LOWER(?)
+    ORDER BY rating DESC
+  `)
+  .all(cityUsed) as Array<Record<string, unknown>>;
 
   const excluded: Record<string, number> = {
     closed_restaurant: 0,

@@ -59,6 +59,7 @@ async function mcpCall(mcpUrl: string, token: string, name: string, args: Record
   await client.connect(transport);
   try {
     const res = await client.callTool({ name, arguments: args });
+
     const data =
       res.structuredContent && typeof res.structuredContent === 'object'
         ? (res.structuredContent as Record<string, unknown>)
@@ -212,16 +213,26 @@ test('high-value orders (> ₹2,000) require second explicit confirmation and cl
 
     // Closed restaurant rejected
     const closedDish = appDb.connection
-      .prepare(`SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.is_open = 0 AND d.is_available = 1 LIMIT 1`)
-      .get() as { id: string };
+      .prepare(`SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id
+        WHERE r.is_open = 0 AND d.is_available = 1 AND d.id GLOB 'D[0-9][0-9][0-9][0-9]' LIMIT 1`)
+      .get() as { id: string } | undefined;
+    assert.ok(closedDish, 'no closed-restaurant dish in dataset');
     const closedRes = await mcpCall(mcpUrl, token, 'add_to_cart', { dish_id: closedDish.id, quantity: 1 });
     assert.equal(closedRes.isError, true);
+    assert.notEqual(closedRes.data.error.code, 'DISH_NOT_FOUND');
 
-    // High value combo
+    // High value order: enough of the priciest valid dish to exceed ₹2,000
     const expensive = appDb.connection
-      .prepare(`SELECT d.id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.is_open = 1 AND d.is_available = 1 AND d.price_paise >= 120000 LIMIT 1`)
-      .get() as { id: string };
-    await mcpCall(mcpUrl, token, 'add_to_cart', { dish_id: expensive.id, quantity: 2 });
+      .prepare(`SELECT d.id, d.price_paise FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id
+        WHERE r.is_open = 1 AND r.city = 'Hyderabad' AND d.is_available = 1
+          AND d.id GLOB 'D[0-9][0-9][0-9][0-9]'
+        ORDER BY d.price_paise DESC LIMIT 1`)
+      .get() as { id: string; price_paise: number };
+    const addExpensive = await mcpCall(mcpUrl, token, 'add_to_cart', {
+      dish_id: expensive.id,
+      quantity: Math.floor(200000 / expensive.price_paise) + 1,
+    });
+    assert.equal(addExpensive.isError, false);    
     const prev = await mcpCall(mcpUrl, token, 'preview_order', {});
     assert.equal(prev.data.requires_high_value_confirmation, true);
     const confId = String(prev.data.confirmation_id);

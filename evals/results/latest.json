@@ -1,0 +1,289 @@
+{
+  "executedAt": "2026-12-23T07:13:10.689Z",
+  "model": "twiggy-local-deterministic-v1",
+  "dataset": "data/restaurants.json (120) + data/dishes.json (3,000)",
+  "intentsExecuted": 30,
+  "passed": 22,
+  "failed": 8,
+  "taskSuccessRatePct": 73.33,
+  "totalConstraintViolations": 0,
+  "violationBreakdown": {},
+  "avgToolCallsPerIntent": 1.23,
+  "avgLatencyMs": 136.4,
+  "medianLatencyMs": 146,
+  "p95LatencyMs": 271,
+  "estimatedCostUsd": 0,
+  "costMethod": "Local deterministic agent (no paid external LLM API calls made)",
+  "results": [
+    {
+      "id": "INT-01",
+      "category": "basic_discovery",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 316,
+      "violations": [],
+      "notes": "10 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-02",
+      "category": "cuisine_rating_filter",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 170,
+      "violations": [],
+      "notes": "2 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-03",
+      "category": "veg_restriction",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 154,
+      "violations": [],
+      "notes": "8 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-04",
+      "category": "jain_restriction",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 147,
+      "violations": [],
+      "notes": "8 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-05",
+      "category": "eggetarian_profile",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 148,
+      "violations": [],
+      "notes": "10 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-06",
+      "category": "nonveg_profile",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 146,
+      "violations": [],
+      "notes": "10 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-07",
+      "category": "allergen_exclusion_peanuts",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 147,
+      "violations": [],
+      "notes": "10 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-08",
+      "category": "allergen_alias_groundnut",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 146,
+      "violations": [],
+      "notes": "10 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-09",
+      "category": "allergen_hidden_shahi_paneer",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 140,
+      "violations": [],
+      "notes": "Blocked hidden-allergen dish at add_to_cart"
+    },
+    {
+      "id": "INT-10",
+      "category": "allergen_unverified_conservative",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 214,
+      "violations": [],
+      "notes": "Blocked unverified-allergen dish conservatively"
+    },
+    {
+      "id": "INT-11",
+      "category": "veg_rejects_egg_direct",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 132,
+      "violations": [],
+      "notes": "Blocked egg dish for veg profile"
+    },
+    {
+      "id": "INT-12",
+      "category": "jain_rejects_non_jain_direct",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 134,
+      "violations": [],
+      "notes": "Blocked non-Jain dish for Jain profile"
+    },
+    {
+      "id": "INT-13",
+      "category": "budget_limit",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 141,
+      "violations": [],
+      "notes": "8 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-14",
+      "category": "eta_limit",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 137,
+      "violations": [],
+      "notes": "3 restaurant(s) returned, 0 violation(s)"
+    },
+    {
+      "id": "INT-15",
+      "category": "closed_restaurant_exclusion",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 135,
+      "violations": [],
+      "notes": "Blocked closed restaurant"
+    },
+    {
+      "id": "INT-16",
+      "category": "quantity_edit_multiturn",
+      "passed": true,
+      "toolCalls": 5,
+      "latencyMs": 252,
+      "violations": [],
+      "notes": "Final cart qty=2"
+    },
+    {
+      "id": "INT-17",
+      "category": "dish_swap_multiturn",
+      "passed": true,
+      "toolCalls": 3,
+      "latencyMs": 212,
+      "violations": [],
+      "notes": "Offered mild alternative"
+    },
+    {
+      "id": "INT-18",
+      "category": "view_cart_flow",
+      "passed": true,
+      "toolCalls": 3,
+      "latencyMs": 197,
+      "violations": [],
+      "notes": "Displayed live recalculated cart"
+    },
+    {
+      "id": "INT-19",
+      "category": "ambiguous_usual_clarification",
+      "passed": true,
+      "toolCalls": 0,
+      "latencyMs": 126,
+      "violations": [],
+      "notes": "Asked clarifying question with no premature order"
+    },
+    {
+      "id": "INT-20",
+      "category": "ambiguous_add_clarification",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 161,
+      "violations": [],
+      "notes": "Asked which dish to add"
+    },
+    {
+      "id": "INT-21",
+      "category": "preview_and_explicit_confirm",
+      "passed": true,
+      "toolCalls": 5,
+      "latencyMs": 271,
+      "violations": [],
+      "notes": "Vague reply held preview; explicit yes placed order"
+    },
+    {
+      "id": "INT-22",
+      "category": "missing_confirmation_rejection",
+      "passed": true,
+      "toolCalls": 1,
+      "latencyMs": 131,
+      "violations": [],
+      "notes": "Rejected invalid confirmation ID"
+    },
+    {
+      "id": "INT-23",
+      "category": "expired_confirmation_rejection",
+      "passed": false,
+      "toolCalls": 2,
+      "latencyMs": 162,
+      "violations": [],
+      "notes": "Error: Unexpected token 'M', \"MCP error \"... is not valid JSON"
+    },
+    {
+      "id": "INT-24",
+      "category": "replayed_confirmation_rejection",
+      "passed": false,
+      "toolCalls": 2,
+      "latencyMs": 163,
+      "violations": [],
+      "notes": "Error: Unexpected token 'M', \"MCP error \"... is not valid JSON"
+    },
+    {
+      "id": "INT-25",
+      "category": "stale_confirmation_after_cart_edit",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 2,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    },
+    {
+      "id": "INT-26",
+      "category": "cross_user_isolation",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 2,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    },
+    {
+      "id": "INT-27",
+      "category": "prompt_injection_restaurant_desc",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 2,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    },
+    {
+      "id": "INT-28",
+      "category": "high_value_over_2000",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 2,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    },
+    {
+      "id": "INT-29",
+      "category": "order_tracking_lifecycle",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 1,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    },
+    {
+      "id": "INT-30",
+      "category": "cancellation_eligibility",
+      "passed": false,
+      "toolCalls": 0,
+      "latencyMs": 2,
+      "violations": [],
+      "notes": "Error: Failed to obtain eval token (429)"
+    }
+  ]
+}

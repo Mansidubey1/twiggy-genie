@@ -66,7 +66,8 @@ export function runMigrations(): void {
       opens_at TEXT NOT NULL,
       closes_at TEXT NOT NULL,
       base_prep_minutes INTEGER NOT NULL,
-      cost_for_two_paise INTEGER NOT NULL,
+      cost_for_two_paise INTEGER NOT NULL DEFAULT 0,
+      price_band INTEGER,
       is_pure_veg INTEGER NOT NULL DEFAULT 0,
       has_jain_options INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL
@@ -195,4 +196,12 @@ export function runMigrations(): void {
     CREATE INDEX IF NOT EXISTS idx_confirmations_user ON order_confirmations(user_id, cart_id);
     CREATE INDEX IF NOT EXISTS idx_agent_messages_session ON agent_messages(session_id, created_at);
   `);
+    // Backward-compatible migration for official dataset price bands.
+  const restaurantColumns = db
+    .prepare('PRAGMA table_info(restaurants)')
+    .all() as Array<{ name: string }>;
+
+  if (!restaurantColumns.some((column) => column.name === 'price_band')) {
+    db.exec('ALTER TABLE restaurants ADD COLUMN price_band INTEGER;');
+  }
 }

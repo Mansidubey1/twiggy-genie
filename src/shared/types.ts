@@ -64,7 +64,8 @@ export interface RestaurantRecord {
   opensAt: string;
   closesAt: string;
   basePrepMinutes: number;
-  costForTwoPaise: number;
+  costForTwoPaise: number | null;
+  priceBand: number | null;
   isPureVeg: boolean;
   hasJainOptions: boolean;
 }
