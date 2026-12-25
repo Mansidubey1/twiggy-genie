@@ -21,8 +21,7 @@ const EXPECTED_TOOLS = [
 ].sort();
 
 async function withTestServer(fn: (baseUrl: string) => Promise<void>) {
-  process.env.DATABASE_URL = 'sqlite::memory:';
-  process.env.ORDER_SIMULATOR_ENABLED = 'false';
+  appDb.init(':memory:');
   const app = createApp();
   seedDatabase();
   const server = http.createServer(app);

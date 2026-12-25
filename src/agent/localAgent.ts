@@ -50,6 +50,10 @@ const KNOWN_CUISINES = [
   'continental',
   'japanese',
   'biryani',
+  'healthy',
+  'desserts',
+  'dessert',
+  'seafood',
   'pizza',
   'indian',
 ];
@@ -117,6 +121,7 @@ function extractCuisine(text: string): string | undefined {
   const lower = text.toLowerCase();
   for (const c of KNOWN_CUISINES) {
     if (lower.includes(c)) {
+      if (c === 'dessert') return 'Desserts';
       return c
         .split(' ')
         .map((w) => w[0].toUpperCase() + w.slice(1))
@@ -124,6 +129,23 @@ function extractCuisine(text: string): string | undefined {
     }
   }
   return undefined;
+}
+
+function extractDishQuery(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  const specificDishes = [
+    'prawn curry',
+    'egg fried rice',
+    'chicken biryani',
+    'paneer biryani',
+    'veg biryani',
+    'masala dosa',
+    'butter chicken',
+    'hakka noodles',
+    'gulab jamun',
+    'fish curry',
+  ];
+  return specificDishes.find((d) => lower.includes(d));
 }
 
 function extractSpice(text: string): 'mild' | 'medium' | 'spicy' | 'extra_spicy' | undefined {
@@ -425,11 +447,14 @@ export async function runLocalAgentTurn(params: {
     };
   }
 
-  // 5. "The usual" — clarify when there is no reliable order history
-  if (/\bthe usual\b|\bmy usual\b|\bsame as last time\b/i.test(lower)) {
+  // 5. "The usual" or overly vague request — clarify when there is no safe/specific request
+  if (
+    /\bthe usual\b|\bmy usual\b|\bsame as last time\b/i.test(lower) ||
+    /^(something nice|anything good|surprise me|food|hungry|order food|suggest something|recommend something|get me something|dinner|lunch|breakfast)[.!?]*$/i.test(lower)
+  ) {
     return {
       reply:
-        "I don't have a saved usual order preference yet. What cuisine, spice level, or budget would you like today?",
+        "I'd love to help! What cuisine, spice level, dish, or budget would you like today? (For example: \"spicy veg under ₹300 in 30 minutes\".)",
       toolTrace,
       preview: null,
       clarifyingQuestion: true,
@@ -624,7 +649,7 @@ export async function runLocalAgentTurn(params: {
 
   // 10. Explicit add-to-cart command (by dish ID or candidate index/name)
   if (/\b(add|put in cart|pick|choose|i'?ll take|select)\b/i.test(lower) && !/\bfind|search|show me\b/i.test(lower)) {
-    const explicitDishId = userMessage.match(/\b(dish-\d{4})\b/i)?.[1];
+    const explicitDishId = userMessage.match(/\b(D\d{4}|dish-\d{4})\b/i)?.[1]?.toUpperCase().replace(/^DISH-/, 'dish-');
     const qty = extractQuantity(lower) ?? 1;
     let targetDishId: string | null = explicitDishId ?? null;
     let targetRestaurantId: string | null = state.lastRestaurantId;
@@ -711,9 +736,10 @@ export async function runLocalAgentTurn(params: {
   }
 
   // 11. Fetch menu if user specifies restaurant ID
-  const restIdMatch = userMessage.match(/\b(rest-\d{3})\b/i);
+  const restIdMatch = userMessage.match(/\b(R\d{3}|rest-\d{3})\b/i);
   if (restIdMatch && /\bmenu|dishes|show\b/i.test(lower)) {
-    const menuRes = await call('get_menu', { restaurant_id: restIdMatch[1], only_safe: false });
+    const restId = restIdMatch[1].startsWith('rest-') ? restIdMatch[1] : restIdMatch[1].toUpperCase();
+    const menuRes = await call('get_menu', { restaurant_id: restId, only_safe: false });
     if (menuRes.isError) {
       const err = (menuRes.data.error as { message?: string } | undefined)?.message ?? 'Restaurant not found.';
       return { reply: `Could not load menu: ${err}`, toolTrace, preview: null, clarifyingQuestion: false, state };
@@ -752,6 +778,8 @@ export async function runLocalAgentTurn(params: {
   };
   const cuisine = extractCuisine(userMessage);
   if (cuisine) searchArgs.cuisine = cuisine;
+  const dishQuery = extractDishQuery(userMessage);
+  if (dishQuery) searchArgs.query = dishQuery;
   const maxBudget = extractBudget(userMessage);
   if (maxBudget !== undefined) searchArgs.max_budget = maxBudget;
   const maxEta = extractEta(userMessage);
@@ -773,8 +801,10 @@ export async function runLocalAgentTurn(params: {
 
   const rests = (searchRes.data.restaurants as Array<Record<string, unknown>>) ?? [];
   if (rests.length === 0) {
+    const algNote = profile.allergens.length > 0 ? ` (allergen exclusions: ${profile.allergens.join(', ')})` : '';
+    const extraHint = dishQuery ? ` No safe "${dishQuery}" matched your profile${algNote}.` : '';
     return {
-      reply: `I couldn't find open restaurants in **${searchRes.data.city_used}** with dishes matching all your profile restrictions (${profile.diet}${profile.allergens.length ? `, no ${profile.allergens.join(', ')}` : ''}) and filters.\n\nTry raising your budget or ETA limit, or removing a filter.`,
+      reply: `I couldn't find open restaurants in **${searchRes.data.city_used}** with dishes matching all your profile restrictions (${profile.diet}${profile.allergens.length ? `, no ${profile.allergens.join(', ')}` : ''}) and filters.${extraHint}\n\nTry raising your budget or ETA limit, or ask for another safe alternative.`,
       toolTrace,
       preview: null,
       clarifyingQuestion: false,

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { config } from './config/env.js';
 import { appDb } from './db/client.js';
 import { runMigrations } from './db/migrate.js';
+import { seedDatabase } from '../scripts/seed.js';
 import { createRateLimiter, safeErrorHandler, securityHeaders } from './api/middleware.js';
 import { buildApiRouter } from './api/routes.js';
 import { handleMcpRequest } from './mcp/server.js';
@@ -14,6 +15,17 @@ import { startOrderSimulator } from './services/orderSimulator.js';
 export function createApp() {
   appDb.init();
   runMigrations();
+
+  // Ensure fresh deployments (e.g. Docker / Render / Railway) start with the official catalog seeded
+  const countRow = appDb.connection
+    .prepare('SELECT COUNT(*) AS cnt FROM restaurants')
+    .get() as { cnt: number };
+  if (Number(countRow.cnt) === 0) {
+    const officialDir = path.resolve(process.cwd(), 'data_given');
+    if (fs.existsSync(path.join(officialDir, 'restaurants.json'))) {
+      seedDatabase(officialDir);
+    }
+  }
 
   const app = express();
   app.disable('x-powered-by');

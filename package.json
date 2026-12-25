@@ -20,6 +20,7 @@
     "test:integration": "tsx --test tests/integration/*.test.ts",
     "test": "tsx --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "eval": "tsx evals/run_evals.ts",
+    "eval:official": "tsx evals/run_official_evals.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm --prefix web run typecheck"
   },
   "dependencies": {

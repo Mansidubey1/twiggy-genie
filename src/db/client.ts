@@ -29,6 +29,9 @@ class AppDatabase {
   }
 
   public init(overridePath?: string): DatabaseSync {
+    if (!overridePath && this.db) {
+      return this.db;
+    }
     const targetPath = this.resolveSqlitePath(overridePath);
     if (this.db && this.dbPath === targetPath) {
       return this.db;

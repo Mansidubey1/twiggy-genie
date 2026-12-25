@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        value: sqlite:./data/twiggy.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: TOKEN_TTL_SECONDS
+        value: "86400"
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: HIGH_VALUE_THRESHOLD_INR
+        value: "2000"
+      - key: ORDER_SIMULATOR_ENABLED
+        value: "true"
+      - key: ORDER_SIMULATOR_INTERVAL_SECONDS
+        value: "12"
+      - key: LLM_PROVIDER
+        value: local
+      - key: CORS_ORIGIN
+        value: "*"

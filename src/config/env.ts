@@ -95,11 +95,11 @@ export const config: AppConfig = {
   ),
   rateLimitMaxRequests: Math.max(
     10,
-    Number.parseInt(process.env.RATE_LIMIT_MAX_REQUESTS ?? '180', 10) || 180
+    Number.parseInt(process.env.RATE_LIMIT_MAX_REQUESTS ?? '600', 10) || 600
   ),
   authRateLimitMaxRequests: Math.max(
     5,
-    Number.parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS ?? '60', 10) || 60
+    Number.parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS ?? '120', 10) || 120
   ),
   llmProvider,
   llmApiKey: process.env.LLM_API_KEY ?? '',
