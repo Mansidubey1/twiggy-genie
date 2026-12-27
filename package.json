@@ -10,6 +10,7 @@
   "scripts": {
     "dataset:generate": "node scripts/generate-dataset.mjs",
     "seed": "tsx scripts/seed.ts",
+    "verify:db": "node verify-db.mjs",
     "dev": "tsx watch src/server.ts",
     "dev:web": "npm --prefix web run dev",
     "build:api": "tsc -p tsconfig.json",

@@ -13,6 +13,7 @@ import {
   type LlmToolDefinition,
 } from './llmProvider.js';
 import {
+  buildPreviewFromToolData,
   runLocalAgentTurn,
   type AgentSessionState,
 } from './localAgent.js';
@@ -331,7 +332,23 @@ export async function runGenieTurn(params: {
             onEvent({ type: 'trace', entry });
           });
 
-          if (tc.name === 'add_to_cart' && !res.isError) onEvent({ type: 'cart_updated' });
+          if (tc.name === 'add_to_cart' && !res.isError) {
+            session.state.pendingConfirmation = null;
+            onEvent({ type: 'cart_updated' });
+          }
+          if (tc.name === 'preview_order' && !res.isError) {
+            const built = buildPreviewFromToolData(res.data);
+            lastPreview = built;
+            session.state.pendingConfirmation = {
+              confirmationId: built.confirmationId,
+              totalInr: built.total,
+              requiresHighValueConfirmation: built.requiresHighValueConfirmation,
+              highValueStepConfirmed: false,
+              expiresAt: built.expiresAt,
+              preview: built,
+            };
+            onEvent({ type: 'preview', preview: built });
+          }
           if (tc.name === 'place_order' && !res.isError) {
             const oid = String(res.data.order_id);
             session.state.lastOrderId = oid;

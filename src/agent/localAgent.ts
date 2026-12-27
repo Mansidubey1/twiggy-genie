@@ -176,7 +176,7 @@ function isDecline(text: string): boolean {
   return /^(no|nope|don't|do not|cancel preview|wait|stop|not yet|hold on)/.test(clean);
 }
 
-function buildPreviewFromToolData(data: Record<string, unknown>): OrderPreviewResult {
+export function buildPreviewFromToolData(data: Record<string, unknown>): OrderPreviewResult {
   const cartRaw = data.cart as Record<string, unknown>;
   const etaRaw = data.eta_breakdown as Record<string, unknown>;
   const addrRaw = data.delivery_address as Record<string, unknown>;
@@ -498,6 +498,29 @@ export async function runLocalAgentTurn(params: {
     };
   }
 
+  // 6b. Remove item / clear cart request (keeps exact 8-tool MCP contract; directs to live cart panel)
+  if (/\b(remove|delete|clear)\b.*\b(item|dish|cart|basket|last)\b|\bempty (my )?cart\b/i.test(lower)) {
+    const cartRes = await call('view_cart', { include_safety_details: false });
+    const items = (cartRes.data.items as Array<Record<string, unknown>>) ?? [];
+    if (items.length === 0) {
+      return {
+        reply: 'Your cart is already empty!',
+        toolTrace,
+        preview: null,
+        clarifyingQuestion: false,
+        state,
+      };
+    }
+    const last = items[items.length - 1];
+    return {
+      reply: `To keep the MCP server strictly scoped to the 8 required tools, please remove **${last.dish_name}** (or clear your cart) using the **− / trash / Clear** controls in the **Cart panel** on the right. Editing the cart will automatically invalidate any previous order preview.`,
+      toolTrace,
+      preview: null,
+      clarifyingQuestion: false,
+      state,
+    };
+  }
+
   // 7. Direct preview / checkout request
   if (/\b(preview|checkout|check out|place my order|place order|buy now|ready to order)\b/i.test(lower)) {
     const cartRes = await call('view_cart', { include_safety_details: true });
@@ -624,7 +647,7 @@ export async function runLocalAgentTurn(params: {
         state,
       };
     }
-    const rest = menuRes.data.restaurant as { name?: string };
+    const rest = menuRes.data.restaurant as { name?: string; eta?: { total_eta_minutes?: number } };
     state.lastCandidates = [
       {
         dish_id: String(alt.dish_id),
@@ -635,7 +658,7 @@ export async function runLocalAgentTurn(params: {
         spice_level: String(alt.spice_level),
         diet_type: String(alt.diet_type),
         is_jain_friendly: Boolean(alt.is_jain_friendly),
-        eta_minutes: Number((menuRes.data.restaurant as Record<string, unknown>)?.eta ? 25 : 25),
+        eta_minutes: Number(rest?.eta?.total_eta_minutes ?? 0),
       },
     ];
     return {
@@ -744,7 +767,12 @@ export async function runLocalAgentTurn(params: {
       const err = (menuRes.data.error as { message?: string } | undefined)?.message ?? 'Restaurant not found.';
       return { reply: `Could not load menu: ${err}`, toolTrace, preview: null, clarifyingQuestion: false, state };
     }
-    const rest = menuRes.data.restaurant as { restaurant_id: string; name: string; is_open: boolean };
+    const rest = menuRes.data.restaurant as {
+      restaurant_id: string;
+      name: string;
+      is_open: boolean;
+      eta?: { total_eta_minutes?: number };
+    };
     const items = (menuRes.data.items as Array<Record<string, unknown>>) ?? [];
     const safeItems = items.filter((i) => i.safe_for_user).slice(0, 6);
     state.lastRestaurantId = rest.restaurant_id;
@@ -757,7 +785,7 @@ export async function runLocalAgentTurn(params: {
       spice_level: String(i.spice_level),
       diet_type: String(i.diet_type),
       is_jain_friendly: Boolean(i.is_jain_friendly),
-      eta_minutes: 25,
+      eta_minutes: Number(rest.eta?.total_eta_minutes ?? 0),
     }));
     const list = safeItems
       .map((i, idx) => `${idx + 1}. **${i.name}** — ₹${i.price_inr} (${i.diet_type}, ${i.spice_level})`)

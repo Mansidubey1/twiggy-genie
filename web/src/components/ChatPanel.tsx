@@ -1,7 +1,33 @@
 import { CheckCircle2, Send, ShieldCheck, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChatMessage, OrderPreview, ToolTraceEntry, UserProfile } from '../types';
 import { ToolTrace } from './ToolTrace';
+
+/** Safe inline formatter for **bold** and `code` without dangerouslySetInnerHTML. */
+function renderMessageContent(text: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          style={{
+            background: 'rgba(28, 23, 20, 0.08)',
+            padding: '1px 5px',
+            borderRadius: 5,
+            fontSize: '0.84em',
+          }}
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
 
 const QUICK_PROMPTS = [
   'Find something spicy under ₹300 that arrives in 30 minutes',
@@ -90,14 +116,14 @@ export function ChatPanel({
             {msg.role === 'assistant' && msg.toolTrace && msg.toolTrace.length > 0 && (
               <ToolTrace entries={msg.toolTrace} />
             )}
-            <div className="msg-bubble">{msg.content}</div>
+            <div className="msg-bubble">{renderMessageContent(msg.content)}</div>
           </div>
         ))}
 
         {(activeTrace.length > 0 || streamingText) && (
           <div className="msg-row assistant">
             {activeTrace.length > 0 && <ToolTrace entries={activeTrace} />}
-            {streamingText && <div className="msg-bubble">{streamingText}</div>}
+            {streamingText && <div className="msg-bubble">{renderMessageContent(streamingText)}</div>}
           </div>
         )}
 
