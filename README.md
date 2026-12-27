@@ -32,7 +32,7 @@ Explore the deployed application to search restaurants, browse menus, add dishes
 
 **Genie Web Application**
 
-![Twiggy Genie home page](./docs/screenshots/Screenshot 2026-12-27 193128.png)
+![Twiggy Genie home page](./docs/screenshots/Screenshot 2026-12-27 195716.png)
 
 **Food Ordering Experience**
 
