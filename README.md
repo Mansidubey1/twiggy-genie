@@ -17,15 +17,52 @@
 | Hard Guardrails (diet, allergens, budget, > ₹2,000, closed, prompt injection) | Implemented | Enforced in backend services at every boundary |
 | Order Lifecycle Simulator | Implemented | `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` |
 | Evaluation Suite (`evals/run_evals.ts`) | Implemented | 30 reproducible intents with JSON + CSV reports |
-| PostgreSQL DDL (`src/db/postgres.sql`) | Ready | Default runtime uses built-in `node:sqlite` (WAL mode) |
-| Live Public Deployment & Screenshots | Pending | Configure host, set `AUTH_SECRET`, deploy, and update URLs below |
+| PostgreSQL Schema (`src/db/postgres.sql`) | Available | Schema provided; runtime currently uses built-in `node:sqlite` |
+| Live Public Deployment | Implemented | Deployed on Render using Docker |
 
-### Live URLs
-- **Live Genie Web App:** _Deploy pending (configure `APP_BASE_URL`)_
-- **Remote MCP Endpoint:** _Deploy pending (`<APP_BASE_URL>/mcp`)_
-- **Health Check:** `<APP_BASE_URL>/health`
+## 🌐 Live Demo
 
----
+**Twiggy Genie is live!**
+
+🚀 **Live Application:** https://twiggy-genie-en70.onrender.com
+
+Explore the deployed application to search restaurants, browse menus, add dishes to your cart, preview orders, and experience AI-powered food ordering through MCP.
+
+### Screenshots
+
+**Genie Web Application**
+
+![Twiggy Genie home page](./docs/screenshots/Screenshot 2026-12-27 193128.png)
+
+**Food Ordering Experience**
+
+![Twiggy Genie food ordering interface](./docs/screenshots/Screenshot 2026-12-27 193208.png)
+### ✨ Key Features
+
+- **Restaurant Discovery:** Search and explore 120 restaurants.
+- **Menu Browsing:** Browse 3,000 dishes with dietary and allergen information.
+- **Smart Food Ordering:** Add items to cart, preview orders, and place orders.
+- **MCP Integration:** Order food through AI assistants using the Model Context Protocol (MCP).
+- **Order Management:** Track and cancel orders.
+- **Dietary Preferences:** Support for Veg, Jain, Eggetarian, and Non-Veg preferences.
+- **Safety Guardrails:** Allergen filtering, order validation, and high-value order confirmation.
+- **Full-Stack Web Interface:** Interactive React frontend connected to a Node.js backend.
+
+### 🛠️ Tech Stack
+
+- **Frontend:** React, TypeScript, Vite
+- **Backend:** Node.js, TypeScript, Express.js
+- **Database:** SQLite
+- **AI Integration:** Model Context Protocol (MCP)
+- **Deployment:** Docker, Render
+
+### 🚀 Deployment
+
+The application is deployed on Render using Docker. The frontend and backend are served through a single web service.
+
+**Live URL:** https://twiggy-genie-en70.onrender.com
+
+> **Note:** The live demo uses Render's free tier, which has an ephemeral filesystem. Database changes and user data may not persist across restarts or redeployments.
 
 ## Architecture Overview
 
@@ -62,16 +99,13 @@ npm --prefix web install
 # 2. Copy environment template
 cp .env.example .env
 
-# 3. Generate reproducible 120-restaurant, 3,000-dish dataset (if regenerating)
-npm run dataset:generate
-
-# 4. Seed the SQLite database
+# 3. Seed the database using the official challenge dataset
 npm run seed
 
-# 5. Start the API + MCP server (port 3000)
+# 4. Start the API + MCP server (port 3000)
 npm run dev
 
-# 6. In a second terminal, start the Genie web app (port 5173)
+# 5. In a second terminal, start the Genie web app (port 5173)
 npm run dev:web
 ```
 
@@ -136,8 +170,24 @@ Allowed `diet` values: `veg`, `jain`, `eggetarian`, `nonveg`.
 npx @modelcontextprotocol/inspector
 ```
 - **Transport:** Streamable HTTP
-- **URL:** `http://localhost:3000/mcp` (or `<DEPLOYED_URL>/mcp`)
+- **URL:** `http://localhost:3000/mcp` 
 - **Header:** `Authorization: Bearer YOUR_RETURNED_TOKEN`
+
+### Production MCP Endpoint
+
+Use the deployed endpoint to connect an MCP-compatible AI client to Twiggy Genie without running the project locally.
+
+- **Transport:** Streamable HTTP
+- **URL:** https://twiggy-genie-en70.onrender.com/mcp
+- **Authentication:** Bearer token obtained through `POST /api/eval/token`
+
+To obtain an authentication token, send a POST request to:
+
+`https://twiggy-genie-en70.onrender.com/api/eval/token`
+
+Include the returned token as a Bearer token in the MCP client's Authorization header:
+
+`Authorization: Bearer <YOUR_TOKEN>`
 
 ### Example MCP Client Config (Cursor / compatible clients)
 ```json
@@ -152,6 +202,19 @@ npx @modelcontextprotocol/inspector
   }
 }
 ```
+### Production MCP Client Configuration
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "https://twiggy-genie-en70.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_RETURNED_TOKEN"
+      }
+    }
+  }
+}
 
 ### Exact MCP Tool List
 1. `search_restaurants` — Search restaurants & dishes enforcing profile diet, allergens, budget, ETA, and open status.
@@ -214,13 +277,34 @@ Evaluation results are written to `evals/results/latest.json` (`latest.csv`) and
 
 ## Deployment (Render / Railway / Docker)
 
-The repository includes a single-process production [Dockerfile](./Dockerfile) (serves REST API, remote `/mcp`, order simulator, and built Genie SPA on `PORT`), plus [render.yaml](./render.yaml) and [railway.json](./railway.json). On startup, `src/server.ts` automatically runs migrations and seeds `data_given/` if the `restaurants` table is empty.
+The repository includes a single-process production [Dockerfile](./Dockerfile) that serves the REST API, remote MCP endpoint (`/mcp`), order simulator, and built Genie web application.
 
+Deployment configurations are provided through [render.yaml](./render.yaml) and [railway.json](./railway.json).
+
+**Live Application:** https://twiggy-genie-en70.onrender.com
+
+**Health Check:** https://twiggy-genie-en70.onrender.com/health
+
+On startup, `src/server.ts` automatically runs database migrations and imports the official challenge dataset from `data_given/` if the restaurants table is empty.
+
+### Render Deployment
+
+1. Connect the GitHub repository to Render.
+2. Select Docker as the deployment environment.
+3. Configure the required environment variables, including a strong `AUTH_SECRET`.
+4. Deploy the service.
+5. Verify the application using the live URL and `/health` endpoint.
+
+**Persistence Note:** The current free-tier deployment uses ephemeral storage. SQLite data, including user accounts, carts, and orders, may be lost after restarts or redeployments. The official restaurant and dish catalog is automatically reseeded when the database is empty.
+
+For persistent SQLite storage, attach a persistent disk mounted at `/app/data` and configure the database path accordingly.
 ### Render (Blueprint)
 1. Push this repository to GitHub (`Mansidubey1/twiggy-genie`).
 2. In Render → **New +** → **Blueprint**, select the repository (`render.yaml` auto-generates a strong `AUTH_SECRET` and configures `/health`).
 3. Verify `https://<your-service>.onrender.com/health`, `POST /api/eval/token`, and Streamable HTTP `/mcp`.
-4. *(Note: On free tier without a persistent disk, restarts reset SQLite and re-seed the 120 restaurants / 3,000 dishes automatically. For full cross-restart user/order persistence through 27 January 2027, attach a persistent disk and set `DATABASE_URL=sqlite:/var/data/twiggy.db`, or deploy PostgreSQL using `src/db/postgres.sql`.)*
+4. **Persistence:** Without a persistent disk, SQLite data may be lost after restarts or redeployments. The catalog is automatically reseeded when the database is empty.
+
+For persistent SQLite storage, attach a Render persistent disk mounted at `/app/data`. Keep `DATABASE_URL=sqlite:./data/twiggy.db` or configure it as `sqlite:/app/data/twiggy.db`.
 
 ### Railway
 1. In Railway → **New Project** → **Deploy from GitHub repo** (`railway.json` builds using `Dockerfile`).
@@ -239,7 +323,7 @@ docker run -p 3000:3000 -e AUTH_SECRET="$(node -e "console.log(require('crypto')
 
 - Official catalog data (`data_given/restaurants.json`, `data_given/dishes.json`, `data_given/intents.json`) is the active seed source via `npm run seed` (`120` restaurants `R001`–`R120`, `3,000` dishes `D0001`–`D3000`). The earlier synthetic generator (`scripts/generate-dataset.mjs` → `data/*.json`) is kept only as a helper script.
 - In the official dataset, all `3,000` dishes have verified allergen metadata (`allergens_verified = 1`); `INT-10` inserts one temporary in-memory dish with `allergens_verified = 0` to verify the conservative missing-allergen blocking policy.
-- Default database adapter uses built-in `node:sqlite`; `src/db/postgres.sql` is supplied for PostgreSQL deployment, and connecting directly via `pg` requires adding a Postgres pool driver if deploying across multiple replicas.
+- The application currently uses built-in `node:sqlite` at runtime. `src/db/postgres.sql` provides a PostgreSQL schema reference, but a PostgreSQL runtime adapter has not been implemented.
 - Default Genie agent runs deterministically (`LLM_PROVIDER=local`) so it works reliably without paid API keys; set `LLM_PROVIDER` and `LLM_API_KEY` for OpenAI, Gemini, or Anthropic reasoning.
 
 ---
